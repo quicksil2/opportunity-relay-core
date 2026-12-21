@@ -45,3 +45,15 @@ class SearchTests(unittest.TestCase):
     def test_evidence(self):
         self.assertEqual(match("SaaS and cloud", ["saas", "cloud", "ai"], ["Led SaaS sales"]),
                          (["saas"], ["cloud"], ["Led SaaS sales"]))
+
+    def test_failed_feed_keeps_previous_untracked_listing_visible(self):
+        refresh(self.db, {})
+        page = render(self.db, [], [], ["test (TimeoutError)"])
+        self.assertIn("Feed unavailable", page)
+        self.assertIn("Sales Director", page)
+
+    def test_partial_feed_does_not_publish_partial_snapshot(self):
+        bad = dict(self.row, id=2, absolute_url="javascript:alert(1)")
+        jobs, failures = discover(self.config, lambda _: [self.row, bad])
+        self.assertEqual(jobs, {})
+        self.assertTrue(failures)

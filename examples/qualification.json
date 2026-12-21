@@ -1,0 +1,29 @@
+{
+  "schema_version": "qualification-1",
+  "as_of": "2030-01-15",
+  "profile": {
+    "criteria": [
+      {"id": "role_scope", "weight": 35},
+      {"id": "experience", "weight": 35},
+      {"id": "compensation", "weight": 20},
+      {"id": "location", "weight": 10}
+    ],
+    "priority_threshold": 80,
+    "max_verification_age_days": 7
+  },
+  "opportunities": [
+    {
+      "company": "Fictional Example Co",
+      "role": "Team Lead",
+      "location": "Example City",
+      "official_url": "https://example.org/jobs/123?utm_source=demo",
+      "source_identity": {"provider": "example", "board": "fictional", "requisition_id": "123"},
+      "verification": {"state": "listed", "checked_on": "2030-01-14", "source_url": "https://example.org/jobs"},
+      "evidence": {
+        "role_scope": {"points": 30, "observed_on": "2030-01-14", "reference": "fictional-listing-123", "reason": "Example listing describes team leadership"},
+        "experience": {"points": 28, "observed_on": "2030-01-14", "reference": "fictional-candidate-evidence-1", "reason": "Example evidence matches part of the role"},
+        "location": {"points": 10, "observed_on": "2030-01-14", "reference": "fictional-listing-123", "reason": "Example location meets preferences"}
+      }
+    }
+  ]
+}

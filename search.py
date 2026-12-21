@@ -32,7 +32,12 @@ def discover(config, read=fetch):
             rows = read(board)
             if not isinstance(rows, list):
                 raise ValueError("invalid feed")
+            board_jobs = {}
+            seen_ids = set()
             for row in rows:
+                if not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] <= 0 or row["id"] in seen_ids:
+                    raise ValueError("malformed or duplicate job ID")
+                seen_ids.add(row["id"])
                 title, place = row["title"], row["location"]["name"]
                 if any(has(title, t) for t in config.get("exclude_titles", [])):
                     continue
@@ -44,7 +49,9 @@ def discover(config, read=fetch):
                 if not evidence_url(link) or not isinstance(row["id"], int):
                     raise ValueError("invalid job")
                 body = re.sub("<[^>]*>", " ", unescape(row.get("content") or ""))
-                jobs[f"{board}-{row['id']}"] = (title, place, link, " ".join(body.split()))
+                board_jobs[f"{board}-{row['id']}"] = (title, place, link, " ".join(body.split()))
+            # Commit a board snapshot only after every row has been processed.
+            jobs.update(board_jobs)
         except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
             failed.append(f"{board} ({type(exc).__name__})")
     return jobs, failed
@@ -85,18 +92,21 @@ def refresh(db, jobs):
 
 def render(db, skills, lines, failed):
     cards = []
+    unavailable = {entry.split(" (", 1)[0] for entry in failed}
     from collections import Counter
     counts = Counter((k.rsplit("-", 1)[0], norm(t), norm(p))
                      for k, t, p in db.execute("SELECT id,title,place FROM jobs WHERE current=1"))
     for key, title, place, url, body, seen, current in db.execute("SELECT * FROM jobs"):
         events = db.execute("SELECT stamp,stage,due,note FROM events WHERE id=? ORDER BY rowid DESC",
                             (key,)).fetchall()
-        if not current and not events:
+        board = key.rsplit("-", 1)[0]
+        if not current and not events and board not in unavailable:
             continue
         hits, gaps, evidence = match(body, skills, lines)
         history = "".join(f"<li>{escape(' · '.join(filter(None, event)))}</li>" for event in events)
         due = events[0][2] if events else ""
-        state = "Listed in feed" if current else "Unconfirmed · last listed"
+        state = ("Listed in feed" if current else
+                 "Feed unavailable · last listed" if board in unavailable else "Unconfirmed · last listed")
         if current and counts[key.rsplit("-", 1)[0], norm(title), norm(place)] > 1:
             state = "Possible duplicate · " + state
         draft = (f"I am interested in the {title} position in {place}. " + " ".join(evidence)

@@ -44,10 +44,28 @@ Create a folder **outside this checkout**, for example ../my-search. Copy exampl
 
 Open index.html in that folder. Replace the example ID with the ID on a card. Stages are saved, applied, interview, offer, rejected, withdrawn and accepted. Each update appends to tracker.sqlite. Supply the next date on each update or omit it to clear the follow-up. The last command rebuilds the page offline. Schedule the scan command with absolute paths in your OS scheduler for daily updates.
 
-Only the scan contacts Greenhouse, sending board names. It checks membership in the current public feed. A listing can close before you apply. Failed boards appear at the top. Tracked roles missing from a scan remain unconfirmed. Untracked missing roles are hidden. Similar titles may represent separate vacancies.
+Only the scan contacts Greenhouse, sending board names. It checks membership in the current public feed. A listing can close before you apply. Failed boards appear at the top. Tracked roles missing from a scan remain unconfirmed. Untracked missing roles are hidden after a successful scan; previously seen jobs on an unavailable board remain visible and unconfirmed. Similar titles may represent separate vacancies.
 
 Shared phrases indicate overlap, including possible incidental or negated mentions. Check the full description, compensation, location and all draft claims yourself. No applications or emails are sent. The files are plain text or SQLite and command arguments may appear in shell history. Keep the entire search folder private.
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for test and reporting instructions.
+
+## Evidence-based qualification preview
+
+Try the newer, configurable assessment engine with invented data:
+
+    python qualification.py examples/qualification.json
+
+This is separate from the original phrase-matching score. It distinguishes
+unknown evidence from an assessed zero, reports earned points, evidence
+coverage and known-data fit, and flags possible duplicates without removing
+records. It never predicts hiring success or independently verifies supplied
+claims. See [qualification and single-board verification](docs/qualification.md).
+
+An optional local HTTP adapter and a fictional manual n8n workflow make the
+same offline engine available to private automation. See
+[private n8n setup](docs/n8n.md). The template does not send applications,
+write to a tracker or create schedules. Never expose the development adapter
+to an untrusted network.

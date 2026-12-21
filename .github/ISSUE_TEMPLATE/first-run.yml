@@ -1,0 +1,37 @@
+name: First run feedback
+description: Tell us what helped or blocked you using fictional data only.
+title: "[First run] "
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Use only the bundled demo. No screenshots, real listings, CVs, contact details, local paths or logs.
+  - type: dropdown
+    id: step
+    attributes:
+      label: How far did you get?
+      options:
+        - Read the walkthrough
+        - Tried to run the demo
+        - Opened the review page
+        - Opened the tracker
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did you expect and what happened?
+      placeholder: I expected the duplicate to disappear. I would like to see which record it matches.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Operating system and Python version (optional)
+      placeholder: Windows, Python 3.12
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I have excluded personal data and real application information.
+          required: true

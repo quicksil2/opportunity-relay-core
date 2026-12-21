@@ -1,8 +1,28 @@
-# Opportunity Relay
+# Opportunity Relay Core
 
-Turn saved vacancy research into a ranked, offline review page. See which criteria matched, where pay evidence is missing and which records might be duplicates. No account or third-party packages required.
+[![Tests](https://github.com/quicksil2/opportunity-relay-core/actions/workflows/test.yml/badge.svg)](https://github.com/quicksil2/opportunity-relay-core/actions/workflows/test.yml) · [MIT licence](LICENSE) · Python 3.10+ · Standard library only
 
-With Python 3.10 or newer, run
+Review vacancies, spot duplicates and keep a private interview history. Start with saved listings or scan public Greenhouse boards. You control the evidence used in every draft.
+
+## Try a fictional search
+
+Two identical vacancies score 90/100. A third also scores 90, but its verification date is old. Which one would you check first?
+
+| Example | Decision | Why |
+| --- | --- | --- |
+| Example Cyber, first listing | Prioritise review | Recent evidence and matching preferences. Pay is unknown. |
+| Example Cyber, second listing | Compare duplicates | The employer, role and location match the first record. |
+| Example Finance | Verify | The listing was last checked outside the seven-day window. |
+
+[Download the current source ZIP](https://github.com/quicksil2/opportunity-relay-core/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing demo.py. Run the following command (on Windows try py instead of python).
+
+    python demo.py
+
+Open the printed file URL. Follow **See the interview tracker** and expand **Draft opening and listing**. Can you spot which skill needs evidence? The demo uses fictional data in a new temporary folder. No network requests, real CV or sign-up needed.
+
+[Share first-run feedback](https://github.com/quicksil2/opportunity-relay-core/issues/new?template=first-run.yml) · [Contribute a test](CONTRIBUTING.md)
+
+## Review saved listings
 
     python review.py examples/demo.json review.html
     python relay.py examples/demo.json
@@ -13,14 +33,6 @@ Open review.html locally. Choose a new output filename for each run. The page us
 Copy the demo outside the repository and replace its criteria and opportunities. Use ISO dates and record posting_live only after checking the employer page. Omit ote when only base salary is known. Treat all links as untrusted. The report contains private data.
 
 Role, sector, region, work model and sourced on-target earnings contribute 35, 25, 20, 10 and 10 points respectively. A score of 75 with fresh reported evidence can prompt review. Scores measure phrase matches and pay evidence. They cannot assess your experience or hiring odds.
-
-## Contributing
-
-Report unexpected decisions with fictional inputs, expected status and actual output. Include a regression test for scoring changes. Never upload real application data or credentials. For sensitive issues use private vulnerability reporting if enabled.
-
-## Licence
-
-[MIT](LICENSE)
 
 ## Discover vacancies and track applications
 

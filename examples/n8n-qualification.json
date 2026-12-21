@@ -1,0 +1,79 @@
+{
+  "name": "Opportunity Relay Core — fictional qualification dry run",
+  "nodes": [
+    {
+      "id": "c8b19cad-0cd4-4d9f-848c-8b5e7ddebf21",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a89a0c0a-d5f1-40ad-aac2-a29ad5d83558",
+      "name": "Fictional review payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: {\n  \"schema_version\": \"qualification-1\",\n  \"as_of\": \"2030-01-15\",\n  \"profile\": {\n    \"criteria\": [\n      {\n        \"id\": \"role_scope\",\n        \"weight\": 35\n      },\n      {\n        \"id\": \"experience\",\n        \"weight\": 35\n      },\n      {\n        \"id\": \"compensation\",\n        \"weight\": 20\n      },\n      {\n        \"id\": \"location\",\n        \"weight\": 10\n      }\n    ],\n    \"priority_threshold\": 80,\n    \"max_verification_age_days\": 7\n  },\n  \"opportunities\": [\n    {\n      \"company\": \"Fictional Example Co\",\n      \"role\": \"Team Lead\",\n      \"location\": \"Example City\",\n      \"official_url\": \"https://example.org/jobs/123?utm_source=demo\",\n      \"source_identity\": {\n        \"provider\": \"example\",\n        \"board\": \"fictional\",\n        \"requisition_id\": \"123\"\n      },\n      \"verification\": {\n        \"state\": \"listed\",\n        \"checked_on\": \"2030-01-14\",\n        \"source_url\": \"https://example.org/jobs\"\n      },\n      \"evidence\": {\n        \"role_scope\": {\n          \"points\": 30,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-listing-123\",\n          \"reason\": \"Example listing describes team leadership\"\n        },\n        \"experience\": {\n          \"points\": 28,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-candidate-evidence-1\",\n          \"reason\": \"Example evidence matches part of the role\"\n        },\n        \"location\": {\n          \"points\": 10,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-listing-123\",\n          \"reason\": \"Example location meets preferences\"\n        }\n      }\n    }\n  ]\n} }];"
+      }
+    },
+    {
+      "id": "d04c5849-ade2-455a-826e-cb309e86f28f",
+      "name": "Review locally (configure URL and credential)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://opportunity-relay:8765/review",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fictional review payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fictional review payload": {
+      "main": [
+        [
+          {
+            "node": "Review locally (configure URL and credential)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

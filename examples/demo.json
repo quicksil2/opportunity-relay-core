@@ -1,0 +1,83 @@
+{
+  "as_of": "2026-12-20",
+  "config": {
+    "role_terms": [
+      "VP Sales",
+      "Head of Sales",
+      "Regional Director"
+    ],
+    "sectors": [
+      "Cybersecurity",
+      "Fintech",
+      "Enterprise SaaS"
+    ],
+    "regions": [
+      "UK",
+      "EMEA",
+      "London"
+    ],
+    "work_models": [
+      "Remote",
+      "Hybrid"
+    ],
+    "target_ote": 125000,
+    "currency": "GBP",
+    "excluded_companies": [
+      "Example Excluded Ltd"
+    ],
+    "max_verification_age_days": 7
+  },
+  "known_keys": [],
+  "opportunities": [
+    {
+      "company": "Example Cyber Ltd",
+      "role": "VP Sales EMEA",
+      "sector": "Cybersecurity",
+      "location": "London, UK",
+      "work_model": "Hybrid",
+      "official_url": "https://example.org/careers/1",
+      "posting_live": true,
+      "verified_on": "2026-12-19",
+      "ote": null,
+      "source_id": "demo-1"
+    },
+    {
+      "company": "Example Cyber Ltd",
+      "role": "VP Sales EMEA",
+      "sector": "Cybersecurity",
+      "location": "London, UK",
+      "work_model": "Hybrid",
+      "official_url": "https://example.org/careers/1",
+      "posting_live": true,
+      "verified_on": "2026-12-19",
+      "ote": null,
+      "source_id": "demo-2"
+    },
+    {
+      "company": "Example Finance Ltd",
+      "role": "Head of Sales",
+      "sector": "Fintech",
+      "location": "EMEA",
+      "work_model": "Remote",
+      "official_url": "https://example.org/careers/2",
+      "posting_live": true,
+      "verified_on": "2026-12-01",
+      "ote": null,
+      "source_id": "demo-3"
+    },
+    {
+      "company": "Example Excluded Ltd",
+      "role": "Regional Director",
+      "sector": "Enterprise SaaS",
+      "location": "UK",
+      "work_model": "Hybrid",
+      "official_url": "https://example.org/careers/3",
+      "posting_live": true,
+      "verified_on": "2026-12-19",
+      "ote": null,
+      "source_id": "demo-4"
+    }
+  ],
+  "schema_version": "2"
+}
+

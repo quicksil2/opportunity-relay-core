@@ -46,6 +46,19 @@
           "timeout": 15000
         }
       }
+    },
+    {
+      "id": "e963cf80-3e5f-4b67-aa92-1270306d2e9f",
+      "name": "Assert fictional dry run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst row = response.results?.[0];\nif (response.schema_version !== \"qualification-1\" ||\n    response.mode !== \"dry_run\" || response.external_writes !== 0 ||\n    !Array.isArray(response.errors) || response.errors.length !== 0 ||\n    !Array.isArray(response.results) || response.results.length !== 1 ||\n    row.company !== \"Fictional Example Co\" ||\n    row.earned_points !== 68 || row.assessable_points !== 80 ||\n    row.coverage_percent !== 80 || row.known_data_fit_percent !== 85 ||\n    row.provisional !== true || row.human_approval_required !== true ||\n    row.next_action !== \"collect_evidence\") {\n  throw new Error(\"Fictional qualification verification failed\");\n}\nreturn [{ json: { status: \"passed\", earned_points: row.earned_points,\n  assessable_points: row.assessable_points, known_data_fit_percent: row.known_data_fit_percent,\n  next_action: row.next_action, external_writes: response.external_writes } }];"
+      }
     }
   ],
   "connections": {
@@ -65,6 +78,17 @@
         [
           {
             "node": "Review locally (configure URL and credential)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review locally (configure URL and credential)": {
+      "main": [
+        [
+          {
+            "node": "Assert fictional dry run",
             "type": "main",
             "index": 0
           }

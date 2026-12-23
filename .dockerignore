@@ -1,0 +1,9 @@
+# Default deny: only code and invented fixture needed by the adapter.
+**
+!Dockerfile
+!adapter.py
+!qualification.py
+!relay.py
+!smoke.py
+!examples/
+!examples/qualification.json

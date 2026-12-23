@@ -7,10 +7,37 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 import hmac
+from pathlib import Path
 
 from qualification import review_batch
 
 MAX_BODY = 512 * 1024
+MAX_TOKEN_FILE = 1024
+
+
+def resolve_token(env=None):
+    """Accept exactly one secret source; never print or return it in diagnostics."""
+    env = os.environ if env is None else env
+    token, path = env.get("RELAY_TOKEN"), env.get("RELAY_TOKEN_FILE")
+    if token is not None and path is not None:
+        raise ValueError("Choose either RELAY_TOKEN or RELAY_TOKEN_FILE")
+    if path is not None:
+        try:
+            with Path(path).open("rb") as stream:
+                raw = stream.read(MAX_TOKEN_FILE + 1)
+            if len(raw) > MAX_TOKEN_FILE:
+                raise ValueError("Secret file is too large")
+            token = raw.decode("ascii").removesuffix("\n").removesuffix("\r")
+        except (OSError, UnicodeError):
+            raise ValueError("Cannot read ASCII secret file") from None
+    return validate_token(token)
+
+
+def validate_token(token):
+    if (not isinstance(token, str) or not 32 <= len(token) <= MAX_TOKEN_FILE
+            or not token.isascii() or any(not 33 <= ord(c) <= 126 for c in token)):
+        raise ValueError("Set a random printable ASCII secret of 32–1024 characters")
+    return token
 
 
 class ReviewHandler(BaseHTTPRequestHandler):
@@ -79,8 +106,7 @@ class PrivateReviewServer(HTTPServer):
 
 
 def make_server(host, port, token):
-    if not isinstance(token, str) or len(token) < 32 or not token.isascii() or any(c.isspace() for c in token):
-        raise ValueError("Set RELAY_TOKEN to a random ASCII secret of at least 32 characters")
+    token = validate_token(token)
     server = PrivateReviewServer((host, port), ReviewHandler)
     server.relay_token = token
     return server
@@ -96,7 +122,7 @@ def main():
     if args.host != "127.0.0.1" and not args.allow_private_network:
         parser.error("Non-loopback binding needs explicit --allow-private-network")
     try:
-        server = make_server(args.host, args.port, os.environ.get("RELAY_TOKEN"))
+        server = make_server(args.host, args.port, resolve_token())
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(f"Private review adapter listening on {args.host}:{args.port}", flush=True)

@@ -13,3 +13,21 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests
+  container-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test isolated adapter with fictional data
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RELAY_DOCKER_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          echo "::add-mask::$RELAY_DOCKER_TOKEN"
+          trap 'docker compose -f compose.relay.yaml down' EXIT
+          docker compose -f compose.relay.yaml up --build -d --wait
+          docker compose -f compose.relay.yaml exec -T opportunity-relay python smoke.py
+          test "$(docker network inspect -f '{{.Internal}}' opportunity-relay-preview-private)" = true
+          cid="$(docker compose -f compose.relay.yaml ps -q opportunity-relay)"
+          test "$(docker inspect -f '{{.Config.User}}' "$cid")" = 10001:10001
+          test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$cid")" = true
+          test -z "$(docker port "$cid")"

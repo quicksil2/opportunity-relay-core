@@ -67,5 +67,6 @@ claims. See [qualification and single-board verification](docs/qualification.md)
 An optional local HTTP adapter and a fictional manual n8n workflow make the
 same offline engine available to private automation. See
 [private n8n setup](docs/n8n.md). The template does not send applications,
-write to a tracker or create schedules. Never expose the development adapter
+write to a tracker or create schedules. An isolated Docker Compose preview
+and seven-check local smoke test are also available. Never expose the development adapter
 to an untrusted network.

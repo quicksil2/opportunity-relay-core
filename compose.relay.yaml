@@ -1,0 +1,33 @@
+name: opportunity-relay-preview
+services:
+  opportunity-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      RELAY_TOKEN_FILE: /run/secrets/relay_token
+    secrets:
+      - source: relay_token
+        target: relay_token
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
+    init: true
+    restart: "no"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).status == 200"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks: [review]
+networks:
+  review:
+    name: opportunity-relay-preview-private
+    internal: true
+secrets:
+  relay_token:
+    file: ${RELAY_TOKEN_PATH:?Set RELAY_TOKEN_PATH to a private local secret file}

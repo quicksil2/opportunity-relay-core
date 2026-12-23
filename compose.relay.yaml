@@ -9,9 +9,6 @@ services:
     secrets:
       - source: relay_token
         target: relay_token
-        uid: "10001"
-        gid: "10001"
-        mode: 0400
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -33,4 +30,4 @@ networks:
     internal: true
 secrets:
   relay_token:
-    environment: RELAY_DOCKER_TOKEN
+    file: ${RELAY_TOKEN_PATH:?Set RELAY_TOKEN_PATH to a private local secret file}

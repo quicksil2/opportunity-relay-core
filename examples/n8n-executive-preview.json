@@ -1,0 +1,103 @@
+{
+  "name": "Executive Score – fictional integration test",
+  "nodes": [
+    {
+      "id": "c8b19cad-0cd4-4d9f-848c-8b5e7ddebf21",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a89a0c0a-d5f1-40ad-aac2-a29ad5d83558",
+      "name": "Fictional review payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json: {\n  \"fictional\": true,\n  \"schema_version\": \"qualification-1\",\n  \"as_of\": \"2030-01-15\",\n  \"profile\": {\n    \"criteria\": [\n      {\n        \"id\": \"leadership_revenue\",\n        \"weight\": 20\n      },\n      {\n        \"id\": \"experience\",\n        \"weight\": 20\n      },\n      {\n        \"id\": \"compensation\",\n        \"weight\": 20\n      },\n      {\n        \"id\": \"financial_health\",\n        \"weight\": 10\n      },\n      {\n        \"id\": \"progression\",\n        \"weight\": 10\n      },\n      {\n        \"id\": \"access\",\n        \"weight\": 10\n      },\n      {\n        \"id\": \"product\",\n        \"weight\": 5\n      },\n      {\n        \"id\": \"location\",\n        \"weight\": 5\n      }\n    ],\n    \"priority_threshold\": 80,\n    \"max_verification_age_days\": 7\n  },\n  \"opportunities\": [\n    {\n      \"company\": \"Fictional Example Co\",\n      \"role\": \"Example Sales Lead\",\n      \"location\": \"Example Region\",\n      \"official_url\": \"https://example.org/jobs/100\",\n      \"source_identity\": {\n        \"provider\": \"example\",\n        \"board\": \"fictional\",\n        \"requisition_id\": \"100\"\n      },\n      \"verification\": {\n        \"state\": \"listed\",\n        \"checked_on\": \"2030-01-14\",\n        \"source_url\": \"https://example.org/jobs\"\n      },\n      \"evidence\": {\n        \"leadership_revenue\": {\n          \"points\": 20,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-leadership_revenue\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        },\n        \"experience\": {\n          \"points\": 20,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-experience\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        },\n        \"financial_health\": {\n          \"points\": 10,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-financial_health\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        },\n        \"progression\": {\n          \"points\": 10,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-progression\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        },\n        \"access\": {\n          \"points\": 10,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-access\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        },\n        \"product\": {\n          \"points\": 5,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-product\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        },\n        \"location\": {\n          \"points\": 5,\n          \"observed_on\": \"2030-01-14\",\n          \"reference\": \"fictional-location\",\n          \"reason\": \"Invented evidence\",\n          \"confidence\": 0.9\n        }\n      }\n    }\n  ]\n}}];"
+      }
+    },
+    {
+      "id": "d04c5849-ade2-455a-826e-cb309e86f28f",
+      "name": "Review locally (configure URL and credential)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://opportunity-relay:8765/executive-preview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "e963cf80-3e5f-4b67-aa92-1270306d2e9f",
+      "name": "Assert fictional dry run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst row = r.results?.[0];\nconst f = row?.preview_fields;\nconst e = JSON.parse(f?.[\"Executive Score Evidence\"] ?? \"{}\");\nif (r.mode !== \"fictional_read_only_preview\" || r.external_writes !== 0 ||\n    r.results.length !== 1 || row.promotion_allowed !== false ||\n    row.human_approval_required !== true || row.action !== \"collect_evidence\" ||\n    Object.keys(f).sort().join(\"|\") !== \"Executive Score|Executive Score Evidence|Next Action\" ||\n    f[\"Executive Score\"] !== 80 || f[\"Next Action\"] !== \"collect_evidence\" ||\n    e.earned_points !== 80 || e.assessable_points !== 80 ||\n    e.coverage_percent !== 80 || e.known_data_fit_percent !== 100 ||\n    e.provisional !== true || e.complete_score_tier !== null ||\n    e.criteria.length !== 8 || e.requires_independent_official_verification !== true ||\n    !e.criteria.some(c => c.id === \"compensation\" && c.state !== \"assessed\")) {\n  throw new Error(\"Executive preview assertion failed\");\n}\nreturn [{json: {executive_preview_assertion:\"passed\",earned_points:80,assessable_points:80,coverage_percent:80,known_data_fit_percent:100,external_writes:0,promotion_allowed:false}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fictional review payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fictional review payload": {
+      "main": [
+        [
+          {
+            "node": "Review locally (configure URL and credential)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review locally (configure URL and credential)": {
+      "main": [
+        [
+          {
+            "node": "Assert fictional dry run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

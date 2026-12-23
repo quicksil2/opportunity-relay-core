@@ -1,0 +1,112 @@
+{
+  "fictional": true,
+  "schema_version": "qualification-1",
+  "as_of": "2030-01-15",
+  "profile": {
+    "criteria": [
+      {
+        "id": "leadership_revenue",
+        "weight": 20
+      },
+      {
+        "id": "experience",
+        "weight": 20
+      },
+      {
+        "id": "compensation",
+        "weight": 20
+      },
+      {
+        "id": "financial_health",
+        "weight": 10
+      },
+      {
+        "id": "progression",
+        "weight": 10
+      },
+      {
+        "id": "access",
+        "weight": 10
+      },
+      {
+        "id": "product",
+        "weight": 5
+      },
+      {
+        "id": "location",
+        "weight": 5
+      }
+    ],
+    "priority_threshold": 80,
+    "max_verification_age_days": 7
+  },
+  "opportunities": [
+    {
+      "company": "Fictional Example Co",
+      "role": "Example Sales Lead",
+      "location": "Example Region",
+      "official_url": "https://example.org/jobs/100",
+      "source_identity": {
+        "provider": "example",
+        "board": "fictional",
+        "requisition_id": "100"
+      },
+      "verification": {
+        "state": "listed",
+        "checked_on": "2030-01-14",
+        "source_url": "https://example.org/jobs"
+      },
+      "evidence": {
+        "leadership_revenue": {
+          "points": 20,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-leadership_revenue",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        },
+        "experience": {
+          "points": 20,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-experience",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        },
+        "financial_health": {
+          "points": 10,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-financial_health",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        },
+        "progression": {
+          "points": 10,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-progression",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        },
+        "access": {
+          "points": 10,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-access",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        },
+        "product": {
+          "points": 5,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-product",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        },
+        "location": {
+          "points": 5,
+          "observed_on": "2030-01-14",
+          "reference": "fictional-location",
+          "reason": "Invented evidence",
+          "confidence": 0.9
+        }
+      }
+    }
+  ]
+}

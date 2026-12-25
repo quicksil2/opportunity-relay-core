@@ -35,6 +35,11 @@ class Client:
         self._token = token
         self._opener = build_opener(NoRedirect())
 
+    def matches_pat_id(self, confirmed_pat_id):
+        token_id, separator, secret = self._token.partition(".")
+        return (valid_id(confirmed_pat_id, "pat") and separator == "."
+                and bool(secret) and token_id == confirmed_pat_id)
+
     def get(self, path, query=()):
         url = ORIGIN + path + ("?" + urlencode(query) if query else "")
         request = Request(url, headers={"Authorization": "Bearer " + self._token},
@@ -54,12 +59,23 @@ class Client:
             raise GateError("Airtable connection or response failed") from None
 
 
-def check(client, base):
+def check(client, base, confirmed_pat_id=None):
     if not valid_id(base, "app"):
         raise GateError("Invalid base ID")
-    scopes = client.get("/v0/meta/whoami").get("scopes")
-    if not isinstance(scopes, list) or set(scopes) != SCOPES:
-        raise GateError("Exact read-only scopes could not be established")
+    identity = client.get("/v0/meta/whoami")
+    if confirmed_pat_id is not None and not client.matches_pat_id(confirmed_pat_id):
+        raise GateError("Saved token does not match the independently confirmed PAT ID")
+    if "scopes" in identity:
+        scopes = identity["scopes"]
+        if not isinstance(scopes, list) or set(scopes) != SCOPES:
+            raise GateError("Exact read-only scopes could not be established")
+        scope_source = "whoami_api"
+    elif (confirmed_pat_id is not None and valid_id(identity.get("id"), "usr")):
+        # PAT whoami can omit scopes. The ID must match a token whose exact
+        # scopes and single-base resource were independently reviewed in Builder Hub.
+        scope_source = "builder_hub_confirmed_pat_id"
+    else:
+        raise GateError("API omitted scopes; independently confirmed PAT ID required")
     # Fail closed if any other accessible base is visible. This does not prove
     # a workspace grant excludes future bases; confirm token resources in Airtable.
     bases, cursor = [], None
@@ -96,7 +112,8 @@ def check(client, base):
         if not isinstance(records, list) or len(records) > 1:
             raise GateError("Unexpected record probe shape")
         counts[name] = len(records)
-    return {"status": "passed", "read_only_scopes": True, "only_selected_base_visible": True,
+    return {"status": "passed", "read_only_scopes": True, "scope_verification_source": scope_source,
+            "only_selected_base_visible": True,
             "schema_contract_matches": True, "table_probe_counts": counts,
             "external_writes": 0, "operational_reconciliation": False,
             "resource_configuration_requires_manual_confirmation": True}
@@ -107,11 +124,12 @@ def main():
     parser.add_argument("--base", required=True)
     parser.add_argument("--resources-confirmed", action="store_true",
                         help="Confirm in Airtable that the token resource is one base, not a workspace")
+    parser.add_argument("--confirmed-pat-id", help="Public token ID whose exact read-only scopes and base were independently confirmed in Builder Hub (never the full secret)")
     args = parser.parse_args()
     if not args.resources_confirmed or not sys.stdin.isatty():
         parser.error("Confirm token resources and run interactively in a local terminal")
     try:
-        report = check(Client(getpass.getpass("Airtable read-only token (hidden): ")), args.base)
+        report = check(Client(getpass.getpass("Airtable read-only token (hidden): ")), args.base, args.confirmed_pat_id)
     except (GateError, KeyError, TypeError, ValueError, StopIteration) as error:
         print(json.dumps({"status": "unverified", "reason": str(error) if isinstance(error, GateError)
                           else "Unexpected API response", "external_writes": 0}))

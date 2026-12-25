@@ -36,3 +36,10 @@ jobs:
           test "$(docker inspect -f '{{.Config.User}}' "$cid")" = 10001:10001
           test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$cid")" = true
           test -z "$(docker port "$cid")"
+  executive-n8n-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute fictional Executive Score workflow in disposable n8n
+        run: bash scripts/test-n8n-executive.sh

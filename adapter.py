@@ -10,6 +10,7 @@ import hmac
 from pathlib import Path
 
 from qualification import review_batch
+from executive_preview import preview_batch
 
 MAX_BODY = 512 * 1024
 MAX_TOKEN_FILE = 1024
@@ -65,7 +66,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             self.response(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/review":
+        if self.path not in ("/review", "/executive-preview"):
             self.response(404, {"error": "not found"})
             return
         supplied = self.headers.get("Authorization", "").encode("utf-8")
@@ -91,8 +92,10 @@ class ReviewHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             if len(body) != length:
                 raise ValueError("Incomplete request")
-            result = review_batch(json.loads(body))
-        except (ValueError, UnicodeError, TimeoutError, RecursionError):
+            payload = json.loads(body)
+            result = (preview_batch(payload) if self.path == "/executive-preview"
+                      else review_batch(payload))
+        except (ValueError, TypeError, KeyError, UnicodeError, TimeoutError, RecursionError):
             self.response(400, {"error": "invalid qualification payload"})
             return
         self.response(200, result)

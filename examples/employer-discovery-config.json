@@ -1,0 +1,42 @@
+{
+  "boards": [
+    {
+      "provider": "greenhouse",
+      "board": "fictional-cyber",
+      "company": "Fictional Cyber"
+    },
+    {
+      "provider": "lever",
+      "board": "fictional-cyber",
+      "region": "eu",
+      "company": "Fictional Cyber"
+    },
+    {
+      "provider": "ashby",
+      "board": "fictional-fintech",
+      "company": "Fictional Fintech"
+    }
+  ],
+  "titles": [
+    "VP Sales",
+    "Vice President Sales",
+    "Regional Director Sales",
+    "Head of Sales",
+    "Chief Revenue Officer",
+    "VP of Sales",
+    "Vice President of Sales",
+    "Regional VP Sales",
+    "Sales Director"
+  ],
+  "exclude_titles": [
+    "Associate",
+    "Assistant"
+  ],
+  "locations": [
+    "EMEA",
+    "UK",
+    "United Kingdom",
+    "London",
+    "Europe"
+  ]
+}

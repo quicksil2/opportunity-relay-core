@@ -1,0 +1,110 @@
+{
+  "fictional": true,
+  "responses": {
+    "https://boards-api.greenhouse.io/v1/boards/fictional-cyber/jobs?content=true": {
+      "jobs": [
+        {
+          "id": 1,
+          "title": "VP Sales EMEA",
+          "location": {
+            "name": "London"
+          },
+          "absolute_url": "https://boards.greenhouse.io/fictional-cyber/jobs/1"
+        },
+        {
+          "id": 2,
+          "title": "Software Engineer",
+          "location": {
+            "name": "London"
+          },
+          "absolute_url": "https://boards.greenhouse.io/fictional-cyber/jobs/2"
+        }
+      ],
+      "meta": {
+        "total": 2
+      }
+    },
+    "https://api.eu.lever.co/v0/postings/fictional-cyber?mode=json&skip=0&limit=100": [
+      {
+        "id": "posting-1",
+        "text": "VP Sales EMEA",
+        "categories": {
+          "location": "London",
+          "allLocations": [
+            "London",
+            "Paris"
+          ]
+        },
+        "hostedUrl": "https://jobs.eu.lever.co/fictional-cyber/posting-1",
+        "salaryRange": {
+          "currency": "GBP",
+          "interval": "per-year",
+          "min": 180000,
+          "max": 210000
+        }
+      }
+    ],
+    "https://api.ashbyhq.com/posting-api/job-board/fictional-fintech?includeCompensation=true": {
+      "jobs": [
+        {
+          "title": "Head of Sales",
+          "location": "New York",
+          "secondaryLocations": [
+            {
+              "location": "London"
+            }
+          ],
+          "isListed": true,
+          "jobUrl": "https://jobs.ashbyhq.com/fictional-fintech/posting-1",
+          "compensation": {
+            "summaryComponents": [
+              {
+                "compensationType": "Salary",
+                "currencyCode": "GBP",
+                "interval": "1 YEAR",
+                "minValue": 170000,
+                "maxValue": 190000
+              },
+              {
+                "compensationType": "Bonus",
+                "currencyCode": "GBP",
+                "interval": "1 YEAR",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        },
+        {
+          "title": "Head of Sales",
+          "location": "New York",
+          "secondaryLocations": [
+            {
+              "location": "London"
+            }
+          ],
+          "isListed": false,
+          "jobUrl": "https://jobs.ashbyhq.com/fictional-fintech/unlisted",
+          "compensation": {
+            "summaryComponents": [
+              {
+                "compensationType": "Salary",
+                "currencyCode": "GBP",
+                "interval": "1 YEAR",
+                "minValue": 170000,
+                "maxValue": 190000
+              },
+              {
+                "compensationType": "Bonus",
+                "currencyCode": "GBP",
+                "interval": "1 YEAR",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

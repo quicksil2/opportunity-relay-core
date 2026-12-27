@@ -155,5 +155,59 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(self.run_scan()["sources"][1]["matched"], 0)
 
 
+    def test_lever_missing_primary_uses_reported_secondary(self):
+        self.responses[self.l][0]["categories"]["location"] = None
+        out = self.run_scan()
+        row = out["matches"][1]
+        self.assertEqual(row["location_status"], "secondary_only")
+        self.assertEqual(row["opportunity"]["location"], "London")
+        self.assertEqual(out["sources"][1]["secondary_only_postings"], 1)
+
+    def test_lever_missing_location_does_not_discard_board(self):
+        template = self.responses[self.l][0]
+        unknown = copy.deepcopy(template)
+        unknown["id"] = "no-location"
+        unknown["hostedUrl"] = "https://jobs.eu.lever.co/fictional-cyber/no-location"
+        unknown["categories"] = {"location": "", "allLocations": None}
+        self.responses[self.l].append(unknown)
+        out = self.run_scan()
+        self.assertEqual(out["sources"][1]["status"], "retrieved")
+        self.assertEqual(out["sources"][1]["public_postings"], 2)
+        self.assertEqual(out["sources"][1]["matched"], 1)
+        self.assertEqual(out["sources"][1]["unlocated_postings"], 1)
+        self.assertEqual(out["sources"][1]["unlocated_title_candidates"], 1)
+        self.assertEqual(len(out["matches"]), 3)
+
+    def test_lever_whitespace_location(self):
+        self.responses[self.l][0]["categories"]["location"] = "  London   UK  "
+        out = self.run_scan()
+        self.assertEqual(out["matches"][1]["opportunity"]["location"], "London UK")
+
+    def test_lever_wrong_location_type_fails_closed(self):
+        self.responses[self.l][0]["categories"]["location"] = {"city": "London"}
+        self.assertEqual(self.run_scan()["sources"][1]["status"], "source_unavailable")
+
+    def test_ashby_dotted_board(self):
+        self.config["boards"][2]["board"] = "fictional.fintech"
+        new_url = endpoint(board_spec(self.config["boards"][2]))
+        self.assertIn("/fictional.fintech?", new_url)
+        self.responses[new_url] = self.responses.pop(self.a)
+        for job in self.responses[new_url]["jobs"]:
+            job["jobUrl"] = job["jobUrl"].replace("/fictional-fintech/", "/fictional.fintech/")
+        out = self.run_scan()
+        self.assertEqual(out["sources"][2]["status"], "retrieved")
+        self.assertEqual(out["matches"][2]["board"], "fictional.fintech")
+
+    def test_ashby_path_injection_rejected(self):
+        for slug in ("..", ".fictional", "fictional.", "a..b", "a/b", "a%2fb", "a?b", "a#b", "a" * 129):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                board_spec({"provider": "ashby", "board": slug, "company": "Fictional"})
+
+    def test_non_ashby_dotted_slug_rejected(self):
+        for provider in ("lever", "greenhouse"):
+            with self.subTest(provider=provider), self.assertRaises(ValueError):
+                board_spec({"provider": provider, "board": "fictional.invalid", "company": "Fictional"})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,7 @@ MAX_PAGES = 20
 MAX_BYTES = 8 * 1024 * 1024
 MAX_BOARDS = 20
 SLUG = re.compile(r"[A-Za-z0-9_-]{1,128}")
+ASHBY_SLUG = re.compile(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*")
 ID = re.compile(r"[A-Za-z0-9_-]{1,256}")
 
 
@@ -36,7 +37,8 @@ def board_spec(raw):
         raise ValueError("Unknown provider")
     provider = raw["provider"]
     slug = raw.get("board")
-    if not isinstance(slug, str) or not SLUG.fullmatch(slug):
+    slug_pattern = ASHBY_SLUG if provider == "ashby" else SLUG
+    if not isinstance(slug, str) or len(slug) > 128 or not slug_pattern.fullmatch(slug):
         raise ValueError("Invalid board slug")
     region = raw.get("region", "global")
     if region not in ("global", "eu") or (provider != "lever" and region != "global"):
@@ -138,11 +140,36 @@ def locations(primary, secondary):
     return primary, list(dict.fromkeys([primary] + [require_text(x) for x in secondary]))
 
 
+def lever_locations(primary, secondary):
+    """Missing public location metadata is unknown, not a failed board."""
+    def clean(value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Invalid Lever location type")
+        # Public location text can have incidental whitespace; do not invent geography.
+        cleaned = " ".join(value.split())
+        return require_text(cleaned) if cleaned else None
+
+    if secondary is None:
+        secondary = []
+    if not isinstance(secondary, list) or len(secondary) > 100:
+        raise ValueError("Invalid Lever location list")
+    primary = clean(primary)
+    places = list(dict.fromkeys(x for x in [primary, *(clean(v) for v in secondary)] if x))
+    if primary:
+        return primary, places, "primary_reported"
+    if places:
+        return places[0], places, "secondary_only"
+    return "Location undisclosed", [], "unknown"
+
+
 def normalize(spec, row, checked_on):
     provider, slug, region, company = spec
     if not isinstance(row, dict):
         raise ValueError("Invalid posting")
     source_id = None
+    location_status = "primary_reported"
     if provider == "greenhouse":
         if type(row.get("id")) is not int or row["id"] <= 0:
             raise ValueError("Invalid Greenhouse posting ID")
@@ -155,7 +182,7 @@ def normalize(spec, row, checked_on):
             raise ValueError("Invalid Lever posting ID")
         title, url = row.get("text"), row.get("hostedUrl")
         cat = row["categories"]
-        place, places = locations(cat.get("location"), cat.get("allLocations", []))
+        place, places, location_status = lever_locations(cat.get("location"), cat.get("allLocations", []))
     else:
         if type(row.get("isListed")) is not bool:
             raise ValueError("Unknown Ashby listing visibility")
@@ -193,7 +220,7 @@ def normalize(spec, row, checked_on):
                                    "requisition_id": source_id}
     key, url_key, possible = identity(item)
     return {"opportunity": item, "provider": provider, "board": slug, "region": region,
-            "locations": places, "canonical_key": key, "url_key": url_key, "possible_duplicate_key": possible,
+            "locations": places, "location_status": location_status, "canonical_key": key, "url_key": url_key, "possible_duplicate_key": possible,
             "compensation_evidence": compensation(provider, row)}
 
 
@@ -264,11 +291,18 @@ def scan(config, get, checked_on, *, live=False):
                                 snapshot_complete=False, matched=None))
             continue
         count = 0
+        unlocated = sum(r["location_status"] == "unknown" for r in rows)
+        secondary_only = sum(r["location_status"] == "secondary_only" for r in rows)
+        unlocated_title_candidates = 0
         for row in rows:
             job = row["opportunity"]
             if (not any(contains(job["role"], t) for t in titles)
-                    or any(contains(job["role"], t) for t in excludes)
-                    or not any(contains(place, t) for place in row["locations"] for t in regions)):
+                    or any(contains(job["role"], t) for t in excludes)):
+                continue
+            if row["location_status"] == "unknown":
+                unlocated_title_candidates += 1
+                continue
+            if not any(contains(place, t) for place in row["locations"] for t in regions):
                 continue
             key, url, possible = row["canonical_key"], row["url_key"], row["possible_duplicate_key"]
             exact = key in seen
@@ -281,7 +315,8 @@ def scan(config, get, checked_on, *, live=False):
             urls.add(url)
             fingerprints.add(possible)
         reports.append(dict(report, status="retrieved", snapshot_complete=True, pages=pages,
-                            public_postings=len(rows), matched=count))
+                            public_postings=len(rows), matched=count, unlocated_postings=unlocated,
+                            secondary_only_postings=secondary_only, unlocated_title_candidates=unlocated_title_candidates))
     return {"schema_version": "discovery-1", "mode": "live_read_only" if live else "fictional_preview",
             "as_of": checked_on.isoformat(), "sources": reports, "matches": matches,
             "external_writes": 0, "promotion_allowed": False, "vacancy_closure_inferred": False}

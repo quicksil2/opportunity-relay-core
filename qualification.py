@@ -76,18 +76,21 @@ def criteria_config(profile):
     return weights, threshold, max_age
 
 
+def source_key(source):
+    if source is None:
+        return None
+    if not isinstance(source, dict):
+        raise ValueError("source_identity must be an object")
+    provider = txt(source.get("provider"), "provider", 64).lower()
+    board = txt(source.get("board"), "board", 128).lower()
+    req = txt(source.get("requisition_id"), "requisition ID", 256)
+    return "source:" + digest(json.dumps([provider, board, req], separators=(",", ":")))
+
+
 def identity(item):
-    primary = None
-    source = item.get("source_identity")
     official = item.get("official_url")
     url_key = None if official is None else "url:" + digest(canonical_url(official))
-    if source is not None:
-        if not isinstance(source, dict):
-            raise ValueError("source_identity must be an object")
-        provider = txt(source.get("provider"), "provider", 64).lower()
-        board = txt(source.get("board"), "board", 128).lower()
-        req = txt(source.get("requisition_id"), "requisition ID", 256)
-        primary = "source:" + digest(json.dumps([provider, board, req], separators=(",", ":")))
+    primary = source_key(item.get("source_identity"))
     parts = [norm(txt(item.get(k), k, 256)) for k in ("company", "role", "location")]
     if not all(parts):
         raise ValueError("Company, role and location require meaningful text")

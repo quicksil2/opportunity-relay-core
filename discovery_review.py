@@ -20,19 +20,17 @@ def url_alias(value):
         return None
     canonical = canonical_url(value)
     u = urlsplit(canonical)
-    fragment = urlsplit(value).fragment
-    generic = canonical + ('#' + fragment if fragment else '')
     if u.port is not None:
-        return generic
+        return canonical
     parts = u.path.strip('/').split('/')
     host = u.hostname
     if host in ('jobs.lever.co', 'jobs.eu.lever.co', 'jobs.ashbyhq.com') and len(parts) == 3 and parts[2] == 'apply':
         parts = parts[:2]
     if host in ('jobs.lever.co', 'jobs.eu.lever.co', 'jobs.ashbyhq.com') and len(parts) == 2 and all(parts):
-        return (host, parts[0].casefold(), parts[1], u.query, fragment)
+        return (host, parts[0].casefold(), parts[1], u.query, u.fragment)
     if host in ('boards.greenhouse.io', 'job-boards.greenhouse.io') and len(parts) == 3 and all(parts) and parts[1] == 'jobs':
-        return ('greenhouse', parts[0].casefold(), parts[2], u.query, fragment)
-    return generic
+        return ('greenhouse', parts[0].casefold(), parts[2], u.query, u.fragment)
+    return canonical
 
 
 def role_key(value):

@@ -48,7 +48,7 @@ def canonical_url(value):
     netloc = u.netloc.lower()
     if netloc.endswith(":443"):
         netloc = netloc[:-4]
-    return urlunsplit(("https", netloc, u.path or "/", urlencode(params), ""))
+    return urlunsplit(("https", netloc, u.path or "/", urlencode(params), u.fragment))
 
 
 def digest(value):
@@ -128,9 +128,9 @@ def assess(item, weights, today, threshold, max_age, seen, possible):
     company, role, location = (txt(item.get(k), k, 256) for k in ("company", "role", "location"))
     key, url_key, fingerprint = identity(item)
     # Distinct explicit requisition IDs are not collapsed by a shared URL.
-    # A URL-only record may match a previous known source URL, requiring review.
+    # URL overlap is comparison evidence even when a row only has a URL key.
     aliases = {k for k in (key, url_key) if k}
-    duplicate = bool(key and key in seen)
+    duplicate = bool(key and key.startswith("source:") and key in seen)
     possible_duplicate = fingerprint in possible and not duplicate
     url_overlap = bool(url_key and url_key in seen and not duplicate)
     ver = verification(item, today, max_age)

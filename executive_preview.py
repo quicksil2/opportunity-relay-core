@@ -7,7 +7,7 @@ import json
 import argparse
 import hashlib
 from pathlib import Path
-from qualification import review_batch
+from qualification import canonical_url, review_batch, source_key
 from relay import norm
 
 WEIGHTS = {
@@ -28,18 +28,26 @@ def _digest(parts):
 
 
 def intake_key(item):
-    """A shared digest is deduplicated by digest + role/requisition, not alone."""
+    """Match the same posting within a message or digest, when identifiable."""
     digest_id = item.get("source_digest_id")
     message_id = item.get("source_message_id")
     for value in (digest_id, message_id):
         if value is not None and (not isinstance(value, str) or not value.strip() or len(value) > 512):
             raise ValueError("Invalid private source identifier")
-    if digest_id:
-        req = (item.get("source_identity") or {}).get("requisition_id")
-        return "digest:" + _digest([digest_id.strip(), norm(item["role"]), req or ""])
-    if message_id:
-        return "message:" + _digest([message_id.strip()])
-    return None
+    origin_id = digest_id or message_id
+    if origin_id is None:
+        return None
+    posting = source_key(item.get("source_identity"))
+    if posting is None:
+        # A message with no scoped ID can contain several roles. URL and role
+        # together distinguish URL-backed entries without assuming one lead.
+        url = item.get("official_url")
+        role = norm(item.get("role") or "")
+        if not url or not role:
+            return None
+        posting = ["url", canonical_url(url), role]
+    prefix = "digest:" if digest_id else "message:"
+    return prefix + _digest([origin_id.strip(), posting])
 
 
 def _keyset(value, prefixes):

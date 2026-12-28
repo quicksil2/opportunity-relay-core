@@ -33,9 +33,9 @@ nothing has been assessed.
 
 Use source identity where possible, because different requisitions may share
 the same title. Normalised HTTPS URLs remove known tracking parameters but
-retain meaningful query parameters. A same-company/title/location match or a
-shared URL across distinct source IDs is a possible duplicate, not proof of
-identity. The engine emits canonical_key, url_key and possible_duplicate_key.
+retain meaningful query parameters and fragments. Exact duplicates require a
+matching scoped source identity. URL overlap and company/title/location
+matching are possible duplicates, including when one row lacks a source ID. The engine emits canonical_key, url_key and possible_duplicate_key.
 For repeat runs, supply previously reviewed canonical/url keys in
 known_canonical_keys and fingerprint keys in known_possible_keys. Nothing is
 deleted or automatically promoted.

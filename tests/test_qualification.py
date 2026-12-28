@@ -116,12 +116,33 @@ class QualificationTests(unittest.TestCase):
 
     def test_tracking_query_only_removed(self):
         self.assertEqual(canonical_url("https://Example.ORG/jobs?job=1&utm_source=abc#fragment"),
-                         "https://example.org/jobs?job=1")
+                         "https://example.org/jobs?job=1#fragment")
         self.assertNotEqual(canonical_url("https://example.org/jobs?job=1"),
                             canonical_url("https://example.org/jobs?job=2"))
         for bad in ("https://user@example.org/jobs", "javascript:alert(1)", "http://example.org/"):
             with self.assertRaises(ValueError):
                 canonical_url(bad)
+
+    def test_mixed_source_and_url_matches_are_possible_in_both_orders(self):
+        for suffix, possible in (("", True), ("#other-requisition", False)):
+            first = copy.deepcopy(self.job)
+            second = copy.deepcopy(first)
+            del second["source_identity"]
+            second["location"] = "A different city"
+            second["official_url"] = first["official_url"] + suffix
+            for batch in ([first, second], [second, first]):
+                with self.subTest(suffix=suffix, first_has_id="source_identity" in batch[0]):
+                    self.p["opportunities"] = batch
+                    row = review_batch(self.p)["results"][1]
+                    self.assertFalse(row["exact_duplicate"])
+                    self.assertEqual(row["possible_duplicate"], possible)
+
+    def test_known_url_key_only_triggers_comparison(self):
+        del self.job["source_identity"]
+        self.p["known_canonical_keys"] = [self.result()["url_key"]]
+        row = self.result()
+        self.assertFalse(row["exact_duplicate"])
+        self.assertTrue(row["possible_duplicate"])
 
     def test_existing_canonical_keys(self):
         key = self.result()["canonical_key"]

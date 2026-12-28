@@ -70,3 +70,15 @@ same offline engine available to private automation. See
 write to a tracker or create schedules. An isolated Docker Compose preview
 and seven-check local smoke test are also available. Never expose the development adapter
 to an untrusted network.
+
+### Code maps for review
+
+The optional **Graphify code map** workflow runs when Python files change in a
+pull request or on `main`. It can also be run manually from GitHub Actions.
+Open the run and download its `graphify-<commit>-<attempt>` artifact. Start
+with `GRAPH_REPORT.md`, use `graph.json` to trace callers and tests, and
+compare `commit.txt` with the commit under review before relying on the graph.
+Artifacts are retained for 30 days.
+
+The workflow analyses tracked Python source and tests from the selected
+commit. The existing test workflow remains the correctness check.

@@ -10,24 +10,27 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from executive_preview import WEIGHTS, intake_key, _tier
-from qualification import canonical_url, identity, review_batch
+from qualification import canonical_url, identity, review_batch, source_key
 from relay import norm
 
 
 def url_alias(value):
-    """Only normalise known ATS board path case and trailing slash for ID comparison."""
+    """Return a structured alias for a known ATS posting, or a generic URL."""
     if not value:
         return None
-    u = urlsplit(canonical_url(value))
+    canonical = canonical_url(value)
+    u = urlsplit(canonical)
+    if u.port is not None:
+        return canonical
     parts = u.path.strip('/').split('/')
     host = u.hostname
     if host in ('jobs.lever.co', 'jobs.eu.lever.co', 'jobs.ashbyhq.com') and len(parts) == 3 and parts[2] == 'apply':
         parts = parts[:2]
-    if host in ('jobs.lever.co', 'jobs.eu.lever.co', 'jobs.ashbyhq.com') and len(parts) == 2:
-        return (host, parts[0].casefold(), parts[1])
-    if host in ('boards.greenhouse.io', 'job-boards.greenhouse.io') and len(parts) == 3 and parts[1] == 'jobs':
-        return ('greenhouse', parts[0].casefold(), parts[2])
-    return canonical_url(value)
+    if host in ('jobs.lever.co', 'jobs.eu.lever.co', 'jobs.ashbyhq.com') and len(parts) == 2 and all(parts):
+        return (host, parts[0].casefold(), parts[1], u.query, u.fragment)
+    if host in ('boards.greenhouse.io', 'job-boards.greenhouse.io') and len(parts) == 3 and all(parts) and parts[1] == 'jobs':
+        return ('greenhouse', parts[0].casefold(), parts[2], u.query, u.fragment)
+    return canonical
 
 
 def role_key(value):
@@ -66,7 +69,7 @@ def review(payload):
                         aliases.add(url_alias(u))
                     except ValueError:
                         unusable_urls += 1
-            records.append((name, row, aliases))
+            records.append((name, row, source_key(row.get('source_identity')), aliases))
     matches = discovery['matches']
     if not isinstance(matches, list) or len(matches) > 100:
         raise ValueError('Review at most 100 discovery matches in one batch')
@@ -89,15 +92,24 @@ def review(payload):
         key, _, fingerprint = identity(item)
         if match.get('canonical_key') != key or match.get('possible_duplicate_key') != fingerprint:
             raise ValueError('Discovery identity mismatch')
+        posting = key if key and key.startswith('source:') else None
+        intake = intake_key(item)
         same, possible = [], []
-        for table, row, aliases in records:
+        for table, row, existing_posting, aliases in records:
             ref = {'table': table, 'record_id': row['record_id']}
-            if alias in aliases:
+            shared_url = alias in aliases
+            if posting and existing_posting and posting == existing_posting:
                 same.append(ref)
+            elif shared_url and posting and existing_posting:
+                possible.append(dict(ref, reason='conflicting_posting_ids'))
+            elif shared_url and isinstance(alias, tuple):
+                same.append(ref)
+            elif shared_url:
+                possible.append(dict(ref, reason='shared_url'))
             elif norm(item['company']) == norm(row.get('company') or '') and role_key(item['role']) == role_key(row.get('role') or ''):
-                possible.append(ref)
-            elif intake_key(item) and intake_key(row) == intake_key(item):
-                possible.append(ref)
+                possible.append(dict(ref, reason='similar_company_role'))
+            elif intake and intake_key(row) == intake:
+                possible.append(dict(ref, reason='shared_intake'))
         supplied = evidence_by_url.get(url, {})
         if not isinstance(supplied, dict):
             raise ValueError('Invalid evidence')
@@ -120,7 +132,7 @@ def review(payload):
         results.append({'company': item['company'], 'role': item['role'], 'location': item['location'],
                         'official_url': url, 'existing_records': same, 'possible_records': possible,
                         'action': hold, 'score': score, 'promotion_allowed': False, 'human_review_required': True})
-        records.append(('current_batch', {'record_id': key or fingerprint, 'company': item['company'], 'role': item['role']}, {alias}))
+        records.append(('current_batch', dict(item, record_id=key or fingerprint), posting, {alias}))
     return {'schema_version': 'discovery-review-1', 'as_of': as_of.isoformat(), 'mode': 'read_only_review',
             'source_coverage_complete': coverage_complete, 'unusable_tracker_url_count': unusable_urls, 'tracker_counts': {name: snapshot[name]['total'] for name in ('opportunities','inbox')},
             'results': results, 'external_writes': 0, 'promotion_allowed': False, 'vacancy_closure_inferred': False}

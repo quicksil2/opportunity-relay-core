@@ -48,7 +48,7 @@ def canonical_url(value):
     netloc = u.netloc.lower()
     if netloc.endswith(":443"):
         netloc = netloc[:-4]
-    return urlunsplit(("https", netloc, u.path or "/", urlencode(params), ""))
+    return urlunsplit(("https", netloc, u.path or "/", urlencode(params), u.fragment))
 
 
 def digest(value):
@@ -76,18 +76,21 @@ def criteria_config(profile):
     return weights, threshold, max_age
 
 
+def source_key(source):
+    if source is None:
+        return None
+    if not isinstance(source, dict):
+        raise ValueError("source_identity must be an object")
+    provider = txt(source.get("provider"), "provider", 64).lower()
+    board = txt(source.get("board"), "board", 128).lower()
+    req = txt(source.get("requisition_id"), "requisition ID", 256)
+    return "source:" + digest(json.dumps([provider, board, req], separators=(",", ":")))
+
+
 def identity(item):
-    primary = None
-    source = item.get("source_identity")
     official = item.get("official_url")
     url_key = None if official is None else "url:" + digest(canonical_url(official))
-    if source is not None:
-        if not isinstance(source, dict):
-            raise ValueError("source_identity must be an object")
-        provider = txt(source.get("provider"), "provider", 64).lower()
-        board = txt(source.get("board"), "board", 128).lower()
-        req = txt(source.get("requisition_id"), "requisition ID", 256)
-        primary = "source:" + digest(json.dumps([provider, board, req], separators=(",", ":")))
+    primary = source_key(item.get("source_identity"))
     parts = [norm(txt(item.get(k), k, 256)) for k in ("company", "role", "location")]
     if not all(parts):
         raise ValueError("Company, role and location require meaningful text")
@@ -125,9 +128,9 @@ def assess(item, weights, today, threshold, max_age, seen, possible):
     company, role, location = (txt(item.get(k), k, 256) for k in ("company", "role", "location"))
     key, url_key, fingerprint = identity(item)
     # Distinct explicit requisition IDs are not collapsed by a shared URL.
-    # A URL-only record may match a previous known source URL, requiring review.
+    # URL overlap is comparison evidence even when a row only has a URL key.
     aliases = {k for k in (key, url_key) if k}
-    duplicate = bool(key and key in seen)
+    duplicate = bool(key and key.startswith("source:") and key in seen)
     possible_duplicate = fingerprint in possible and not duplicate
     url_overlap = bool(url_key and url_key in seen and not duplicate)
     ver = verification(item, today, max_age)

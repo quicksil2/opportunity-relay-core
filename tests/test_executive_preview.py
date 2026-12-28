@@ -111,6 +111,31 @@ class PreviewTests(unittest.TestCase):
         payload["known_intake_keys"] = [intake_key(obj)]
         self.assertIsNone(report(payload)[0]["preview_fields"])
 
+    def test_shared_message_keeps_distinct_postings(self):
+        a, b = item(), item()
+        a["source_message_id"] = b["source_message_id"] = "invented-message"
+        b["source_identity"]["requisition_id"] = "200"
+        b["official_url"] = "https://example.org/jobs/200"
+        b["role"] = "Another role"
+        self.assertNotEqual(intake_key(a), intake_key(b))
+        self.assertIsNotNone(report(batch(a, b))[1]["preview_fields"])
+
+    def test_shared_digest_keeps_same_local_id_on_different_boards(self):
+        a, b = item(), item()
+        a["source_digest_id"] = b["source_digest_id"] = "invented-digest"
+        b["source_identity"]["board"] = "another-board"
+        b["official_url"] = "https://example.org/jobs/200"
+        b["company"] = "Another company"
+        self.assertNotEqual(intake_key(a), intake_key(b))
+        self.assertIsNotNone(report(batch(a, b))[1]["preview_fields"])
+
+    def test_message_without_posting_identity_has_no_exact_intake_key(self):
+        obj = item()
+        obj["source_message_id"] = "invented-message"
+        del obj["source_identity"]
+        del obj["official_url"]
+        self.assertIsNone(intake_key(obj))
+
     def test_invalid_evidence_held_no_duplicate_poisoning(self):
         good = item()
         bad = copy.deepcopy(good)

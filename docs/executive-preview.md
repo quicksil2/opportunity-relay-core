@@ -26,8 +26,10 @@ compensation component is unscored, not an exclusion.
 
 The optional known key collections (canonical, possible, intake, and
 excluded canonical/possible) contain hashes only and are supplied by the
-caller. Shared digest identities use digest + normalized role/requisition,
-while confidential single-message identities use a message key.
+caller. Message and digest keys include the scoped provider, board and requisition
+identity, or the canonical URL and normalised role as a fallback. Without
+either posting identity, there is no exact intake key. Rebuild previously
+computed intake keys and fragment-bearing URL keys from their source values.
 No promotion is permitted even if a listing is reported as current:
 independent official evidence and human approval are still required.
 

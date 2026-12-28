@@ -1,0 +1,109 @@
+name: Graphify code map
+
+on:
+  pull_request:
+    paths:
+      - '**/*.py'
+      - '.github/workflows/graphify.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/*.py'
+      - '.github/workflows/graphify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  code-map:
+    name: Build optional code map
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    env:
+      GRAPHIFY_VERSION: '0.9.137'
+      SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install Graphify
+        run: python -m pip install --disable-pip-version-check "graphifyy==$GRAPHIFY_VERSION"
+      - name: Build and verify the graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GRAPHIFY_SOURCE_DIR="$RUNNER_TEMP/relay-graphify-source"
+          export GRAPHIFY_REPORT_DIR="$RUNNER_TEMP/relay-graphify-report"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+
+          expected = os.environ["SOURCE_COMMIT"]
+          actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          if actual != expected:
+              raise SystemExit("Checked-out commit differs from the requested source commit")
+
+          root = Path(os.environ["GRAPHIFY_SOURCE_DIR"])
+          root.mkdir()
+          entries = subprocess.check_output(["git", "ls-tree", "-rz", actual])
+          count = 0
+          for entry in entries.split(b"\0"):
+              if not entry:
+                  continue
+              metadata, name = entry.split(b"\t", 1)
+              if not name.endswith(b".py"):
+                  continue
+              mode, kind, sha = metadata.decode("ascii").split()
+              if kind != "blob" or mode not in {"100644", "100755"}:
+                  raise SystemExit("Graphify input must be a regular tracked Python file")
+              path = root / os.fsdecode(name)
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(subprocess.check_output(["git", "cat-file", "blob", sha]))
+              count += 1
+          if not count:
+              raise SystemExit("No tracked Python files found")
+          print(f"Staged {count} Python files from {actual}")
+          PY
+
+          cd "$GRAPHIFY_SOURCE_DIR"
+          graphify extract . --code-only
+          graphify cluster-only . --no-label
+          mkdir "$GRAPHIFY_REPORT_DIR"
+          cp graphify-out/graph.json graphify-out/GRAPH_REPORT.md "$GRAPHIFY_REPORT_DIR/"
+          printf '%s\n' "$SOURCE_COMMIT" > "$GRAPHIFY_REPORT_DIR/commit.txt"
+
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = Path(os.environ["GRAPHIFY_REPORT_DIR"])
+          commit = (report / "commit.txt").read_text().strip()
+          if commit != os.environ["SOURCE_COMMIT"]:
+              raise SystemExit("Graph provenance check failed")
+          graph = json.loads((report / "graph.json").read_text())
+          nodes, edges = len(graph["nodes"]), len(graph["links"])
+          if not nodes or not edges or not (report / "GRAPH_REPORT.md").stat().st_size:
+              raise SystemExit("Graphify output is empty")
+          summary = (
+              f"Graphify {os.environ['GRAPHIFY_VERSION']} analysed `{commit}` "
+              f"and produced {nodes} nodes and {edges} edges."
+          )
+          print(summary)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as stream:
+              stream.write(summary + "\n")
+          PY
+      - name: Upload code map
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: graphify-${{ env.SOURCE_COMMIT }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/relay-graphify-report/
+          if-no-files-found: error
+          retention-days: 30
